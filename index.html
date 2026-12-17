@@ -5,12 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>NEON HARBOR - 오픈월드 드라이빙</title>
 <style>
-  html, body { margin:0; height:100%; background:#050814; overflow:hidden; }
+  html, body { margin:0; height:100%; background:#050814; overflow:hidden; font-family:system-ui,"Malgun Gothic",sans-serif; color:#fff; }
   canvas { display:block; position:absolute; inset:0; }
+  #over { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+          background:rgba(5,8,20,.88); text-align:center; padding:16px; }
+  #over.show { display:flex; }
+  #over h2 { margin:0; font-size:34px; color:#ff4fa8; text-shadow:0 0 18px #ff2e93; }
+  #ovBounty { font-size:26px; color:#ffd166; font-weight:800; }
+  #ovWhy { opacity:.7; font-size:14px; }
+  #over input { padding:10px; font-size:16px; border-radius:8px; border:0; width:240px; text-align:center; }
+  #over button { padding:11px 26px; font-size:16px; border:0; border-radius:10px; font-weight:700; color:#fff; cursor:pointer; background:#00b894; }
+  #over button:disabled { opacity:.5; }
+  #over #again { background:#ff4fa8; }
+  #board { list-style:none; padding:0; margin:6px 0; width:min(340px,86vw); text-align:left; font-size:15px; }
+  #board li { display:flex; justify-content:space-between; gap:10px; padding:4px 8px; border-bottom:1px solid #ffffff22; }
+  #board li.me { background:#ffd16633; border-radius:6px; }
+  #board .rk { width:28px; opacity:.7; } #board .nm { flex:1; } #board .bt { color:#ffd166; font-weight:700; }
+  #note { font-size:12px; opacity:.5; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="over">
+  <h2 id="ovTitle">체포됨!</h2>
+  <div id="ovWhy"></div>
+  <div id="ovBounty"></div>
+  <input id="nick" maxlength="12" placeholder="닉네임 입력">
+  <button id="save">현상금 등록</button>
+  <div style="font-weight:800;margin-top:6px">🏆 최고 현상금 순위</div>
+  <ol id="board"></ol>
+  <div id="note"></div>
+  <button id="again">다시 도전</button>
+</div>
+<script src="config.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
