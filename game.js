@@ -145,7 +145,7 @@ const CAR_TYPES = {
   sport: { len: 60, wid: 30, acc: 540, max: 335, mass: .9 },
   van: { len: 78, wid: 36, acc: 280, max: 170, mass: 1.6 },
   taxi: { len: 62, wid: 32, acc: 360, max: 220, mass: 1 },
-  police: { len: 62, wid: 32, acc: 480, max: 290, mass: 1.05 },
+  police: { len: 62, wid: 32, acc: 440, max: 255, mass: 1.05 },
   jeep: { len: 66, wid: 34, acc: 450, max: 270, mass: 1.5 },      // 3~5성: 군인 지프
   tank: { len: 98, wid: 50, acc: 300, max: 185, mass: 5 },        // 4~5성: 탱크 (포탄 발사)
 };
@@ -160,7 +160,7 @@ function makeCar(type, x, y, a, ai) {
 }
 function carSpeed(c) { return Math.hypot(c.vx, c.vy); }
 function carStep(c, dt) {
-  const T0 = CAR_TYPES[c.type], k = c.ai === "police" ? 1 + stars() * .04 : 1, T = { acc: T0.acc * k, max: T0.max * k };   // 별이 높을수록 경찰차가 빨라짐
+  const T0 = CAR_TYPES[c.type], k = c.ai === "police" ? 1 + stars() * .02 : 1, T = { acc: T0.acc * k, max: T0.max * k };   // 별이 높을수록 경찰차가 빨라짐
   const hx = Math.cos(c.a), hy = Math.sin(c.a);
   let f = c.vx * hx + c.vy * hy, l = -c.vx * hy + c.vy * hx;
   const sp = Math.abs(f), ok = c.hp > 0;
@@ -189,7 +189,7 @@ function carStep(c, dt) {
     }
   }
   if (impact > 40) {
-    if (impact > 130) { c.hp = Math.max(0, c.hp - (impact - 130) * .1); spawnSparks(c.x, c.y, 6); if (c === P1.car) crime(impact > 260 ? .5 : .3, "건물 충돌", "bld", 2); }
+    if (impact > 130) { c.hp = Math.max(0, c.hp - (impact - 130) * .06); spawnSparks(c.x, c.y, 6); if (c === P1.car) crime(impact > 260 ? .3 : .2, "건물 충돌", "bld", 2); }
     if (c === P1.car) { cam.shake = Math.max(cam.shake, Math.min(10, impact * .04)); sfx.crash(impact / 900); }
     else if (dist(c, P1) < 600) sfx.crash(impact / 1800);
   }
@@ -276,12 +276,12 @@ function spawnTraffic() {
   const v = c.tspeed * .8; c.vx = Math.cos(c.a) * v; c.vy = Math.sin(c.a) * v; cars.push(c);
 }
 // 별 단계별 추격 세력: 1~2성 경찰 / 3~4성 군인(지프·탱크) / 5성 헬기
-const FORCES = [null, { police: 2 }, { police: 4 }, { police: 2, jeep: 3 }, { police: 1, jeep: 4, tank: 1 }, { police: 1, jeep: 4, tank: 2, heli: 1 }];
+const FORCES = [null, { police: 1 }, { police: 2 }, { police: 2, jeep: 1 }, { police: 1, jeep: 2, tank: 1 }, { jeep: 2, tank: 1, heli: 1 }];
 const FORCE_NAME = ["", "경찰", "경찰 병력 증원", "군 투입", "군 병력 + 탱크", "헬기 출동"];
 let helis = [], shells = [], helT = 0;
 function spawnUnit(type) {   // 화면 바로 바깥(520~900)에서 등장 → 금방 따라붙음
   if (type === "heli") { const a = Math.random() * 6.283; helis.push({ x: P1.x + Math.cos(a) * 900, y: P1.y + Math.sin(a) * 900, vx: 0, vy: 0, rot: 0, fire: 0 }); return; }
-  const sp = randRoadSpawn(520, 900) || randRoadSpawn(450); if (!sp) return;
+  const sp = randRoadSpawn(650, 1000) || randRoadSpawn(550); if (!sp) return;
   const c = makeCar(type, sp.x, sp.y, sp.dir * Math.PI / 2, "police");
   c.vx = Math.cos(c.a) * 120; c.vy = Math.sin(c.a) * 120; c.tur = c.a; c.fireT = 2 + Math.random() * 2; cars.push(c);
 }
@@ -347,9 +347,9 @@ function toggleCar() {
   if (!near) return;
   if (near.driver) {   // 운전자가 놀라서 도망
     runners.push({ x: near.x, y: near.y, t: 5, a: Math.atan2(near.y - P1.y, near.x - P1.x) });
-    near.driver = false; crime(1.1, "차량 탈취", "steal", 0); toast("운전자가 도망쳤다!");
-  } else if (!near.mine && near.ai === null) crime(.35, "주차 차량 훔치기", "steal", 0);
-  if (isCop(near)) crime(2, "경찰차 탈취", "steal2", 0, true);
+    near.driver = false; crime(.8, "차량 탈취", "steal", 0); toast("운전자가 도망쳤다!");
+  } else if (!near.mine && near.ai === null) crime(.2, "주차 차량 훔치기", "steal", 0);
+  if (isCop(near)) crime(1.5, "경찰차 탈취", "steal2", 0, true);
   near.ai = null; near.revT = 0; near.mine = true; P1.car = near;
 }
 
@@ -368,15 +368,15 @@ function startMission(st) {
   const kind = st.kind;
   if (kind === "delivery") {
     const A = randPoint(500, 1400, P1), B = randPoint(900, 2300, A), total = dist(P1, A) + dist(A, B);
-    mission = { kind, st, title: "택배 배달", steps: [{ ...A, txt: "소포를 받으러 가세요" }, { ...B, txt: "배달 장소로 이동하세요" }], si: 0, time: total / 120 + 25, reward: Math.round(120 + total / 12) };
+    mission = { kind, st, title: "택배 배달", steps: [{ ...A, txt: "소포를 받으러 가세요" }, { ...B, txt: "배달 장소로 이동하세요" }], si: 0, time: total / 85 + 40, reward: Math.round(120 + total / 12) };
   } else if (kind === "race") {
     if (!P1.car) { toast("레이스는 차량이 필요해요!"); st.cd = 3; return; }
     const pts = []; let prev = P1; for (let k = 0; k < 6; k++) { const p = randPoint(380, 950, prev); pts.push({ ...p, txt: `체크포인트 ${k + 1}/6` }); prev = p; }
     let total = 0; prev = P1; pts.forEach(p => { total += dist(prev, p); prev = p; });
-    mission = { kind, st, title: "새벽 스트리트 레이스", steps: pts, si: 0, time: total / 150 + 14, reward: 380 };
+    mission = { kind, st, title: "새벽 스트리트 레이스", steps: pts, si: 0, time: total / 115 + 22, reward: 380 };
   } else {
     const A = randPoint(500, 1300, P1), B = randPoint(1300, 2500, A);
-    mission = { kind, st, title: "수상한 가방 운반", steps: [{ ...A, txt: "가방을 받으세요 (경찰이 눈치챕니다)" }, { ...B, txt: "경찰을 따돌리고 안전가옥으로!" }], si: 0, time: 170, reward: 650 };
+    mission = { kind, st, title: "수상한 가방 운반", steps: [{ ...A, txt: "가방을 받으세요 (경찰이 눈치챕니다)" }, { ...B, txt: "경찰을 따돌리고 안전가옥으로!" }], si: 0, time: 210, reward: 650 };
   }
   st.cd = 9999; sfx.ping(); toast(mission.title + " 시작!");
 }
@@ -398,7 +398,7 @@ function updateMission(dt) {
   if (mission.time <= 0) return endMission(false, "시간 초과");
   if (Math.hypot(P1.x - s.x, P1.y - s.y) < (mission.kind === "race" ? 70 : 52)) {
     mission.si++; sfx.ping();
-    if (mission.kind === "getaway" && mission.si === 1) { heat = Math.max(heat, 3.2); toast("경찰이 쫓아온다! 안전가옥으로!"); }
+    if (mission.kind === "getaway" && mission.si === 1) { heat = Math.max(heat, 2.2); toast("경찰이 쫓아온다! 안전가옥으로!"); }
     if (mission.si >= mission.steps.length) endMission(true);
   }
 }
@@ -436,8 +436,8 @@ function update(dt) {
         const o = a === P1.car ? b : a;
         if (imp > 70) { cam.shake = Math.max(cam.shake, Math.min(10, imp * .04)); sfx.crash(imp / 800); }
         const cop = o.ai === "police" || o.ai === "block";
-        if (o.cd <= 0 && imp > 60) { o.cd = 2; if (cop) { crime(1, "경찰 공격", "cop", 0); if (heat < 1.05) heat = 1.05; } else crime(.6, "차량 충돌", "hit", 0); }
-        if (o.hp <= 0 && !o.wrecked) { o.wrecked = true; crime(.5, "차량 파손", "wreck", 0); }
+        if (o.cd <= 0 && imp > 60) { o.cd = 2; if (cop) { crime(.7, "경찰 공격", "cop", 0); if (heat < 1.05) heat = 1.05; } else crime(.4, "차량 충돌", "hit", 0); }
+        if (o.hp <= 0 && !o.wrecked) { o.wrecked = true; crime(.3, "차량 파손", "wreck", 0); }
       }
     }
   }
@@ -457,36 +457,36 @@ function update(dt) {
     else if (s < 2 * w + h) { p.x = x0 + w - (s - w - h); p.y = y0 + h; ang = Math.PI; } else { p.x = x0; p.y = y0 + h - (s - 2 * w - h); ang = -Math.PI / 2; }
     p.a = p.dir > 0 ? ang : ang + Math.PI;
     if (p.down <= 0) for (const c of cars) if (carSpeed(c) > 70 && Math.hypot(c.x - p.x, c.y - p.y) < c.cr + 8) {
-      p.down = 2.8; sfx.thud(); if (c === P1.car) { crime(.9, "보행자 충돌", "ped", 0); cam.shake = Math.max(cam.shake, 3); }
+      p.down = 2.8; sfx.thud(); if (c === P1.car) { crime(.6, "보행자 충돌", "ped", 0); cam.shake = Math.max(cam.shake, 3); }
     }
   }
   // 수배/경찰
   const nearPolice = Math.min(cars.filter(c => c.ai === "police").reduce((m, c) => Math.min(m, dist(c, P1)), 9999), helis.reduce((m, h) => Math.min(m, dist(h, P1)), 9999));
   const st = stars();
-  heat = Math.max(0, heat - (nearPolice > 700 ? .035 : .004) * dt); if (heat > 5.99) heat = 5.99;
+  heat = Math.max(0, heat - (nearPolice > 700 ? .07 : .012) * dt); if (heat > 5.99) heat = 5.99;
   // 지속 범죄: 인도/공원 주행, 경찰 앞 과속
   if (P1.car) {
     const sp = carSpeed(P1.car);
-    if (sp > 130 && onSidewalk(P1.x, P1.y)) { walkT += dt; if (walkT > 1.2) { walkT = 0; crime(.3, "인도 주행", "walk", 0); } }
-    if (sp > 110 && onGrass(P1.x, P1.y)) { grassT += dt; if (grassT > 1.5) { grassT = 0; crime(.25, "공원 훼손", "grass", 0); } }
-    if (sp > 245 && nearPolice < 520) { speedT += dt; if (speedT > 1.5) { speedT = 0; crime(.3, "경찰 앞 과속", "speed", 0); } }
+    if (sp > 130 && onSidewalk(P1.x, P1.y)) { walkT += dt; if (walkT > 1.2) { walkT = 0; crime(.2, "인도 주행", "walk", 0); } }
+    if (sp > 110 && onGrass(P1.x, P1.y)) { grassT += dt; if (grassT > 1.5) { grassT = 0; crime(.15, "공원 훼손", "grass", 0); } }
+    if (sp > 245 && nearPolice < 520) { speedT += dt; if (speedT > 1.5) { speedT = 0; crime(.2, "경찰 앞 과속", "speed", 0); } }
   }
-  if (st > 0) bounty += st * 12 * dt;                       // 수배 상태로 버틸수록 현상금이 조금씩 오름
+  if (st > 0) bounty += st * 4 * dt;                       // 수배 상태로 버틸수록 현상금이 조금씩 오름
   feed.forEach(f => f.t -= dt); feed = feed.filter(f => f.t > 0);
   // 별이 오르면 즉시 추가 병력 투입
-  if (st > prevStars) { toast(`수배 ★${st} · ${FORCE_NAME[st]}!`, 3.5); sfx.fail(); for (let k = 0; k < 2; k++) spawnUnitFor(st); policeCd = 0; }
+  if (st > prevStars) { toast(`수배 ★${st} · ${FORCE_NAME[st]}!`, 3.5); sfx.fail(); spawnUnitFor(st); policeCd = 0; }
   prevStars = st;
   policeCd -= dt;
-  if (st > 0 && policeCd <= 0) { spawnUnitFor(st, true); policeCd = .9; }
-  blockCd -= dt; if (st >= 3 && blockCd <= 0 && P1.car) { spawnRoadblock(); blockCd = 16; }
+  if (st > 0 && policeCd <= 0) { spawnUnitFor(st, true); policeCd = 2.5; }
+  blockCd -= dt; if (st >= 4 && blockCd <= 0 && P1.car) { spawnRoadblock(); blockCd = 30; }
   if (st === 0) { cars = cars.filter(c => !(c.ai === "police" && dist(c, P1) > 900)); helis = helis.filter(h => dist(h, P1) < 900); }
   cars = cars.filter(c => !(c.ai === "block" && (st === 0 || time - c.born > 40 || dist(c, P1) > 1400)));
   if (st < 5) helis = helis.filter(h => dist(h, P1) < 1200 && st > 0);
   updateMilitary(dt);
   // 체포 게이지
   let near = false; const psp = P1.car ? carSpeed(P1.car) : 0;
-  for (const c of cars) if (c.ai === "police" && dist(c, P1) < (c.type === "tank" ? 80 : 62) && psp < 110) near = true;
-  P1.bust = clamp(P1.bust + (near && st > 0 ? dt / 1.8 : -dt * .6), 0, 1);
+  for (const c of cars) if (c.ai === "police" && dist(c, P1) < (c.type === "tank" ? 70 : 50) && psp < 110) near = true;
+  P1.bust = clamp(P1.bust + (near && st > 0 ? dt / 3 : -dt * .9), 0, 1);
   if (P1.bust >= 1) busted();
   // 교통 보충/정리
   spawnCd -= dt; const traffic = cars.filter(c => c.ai === "traffic").length;
@@ -495,8 +495,8 @@ function update(dt) {
   // 정비소
   sprayCd -= dt; hintS = "";
   if (dist(P1, SPRAY) < 60) {
-    hintS = "정비소 · $100 (수배 해제 + 차량 수리)";
-    if (sprayCd <= 0 && (P1.car || true)) { if (money >= 100 && (heat > 0 || (P1.car && P1.car.hp < 100))) { money -= 100; heat = 0; if (P1.car) P1.car.hp = 100; sfx.win(); toast("깔끔하게 정비 완료! 수배 해제"); sprayCd = 3; } else if (money < 100) { toast("돈이 부족해요 ($100 필요)"); sprayCd = 3; } }
+    hintS = "정비소 · $60 (수배 해제 + 차량 수리)";
+    if (sprayCd <= 0 && (P1.car || true)) { if (money >= 60 && (heat > 0 || (P1.car && P1.car.hp < 100))) { money -= 60; heat = 0; if (P1.car) P1.car.hp = 100; sfx.win(); toast("깔끔하게 정비 완료! 수배 해제"); sprayCd = 3; } else if (money < 60) { toast("돈이 부족해요 ($60 필요)"); sprayCd = 3; } }
   } else if (!P1.car) { let nc = null, bd = 64; for (const c of cars) { const d = dist(c, P1); if (d < bd) { bd = d; nc = c; } } if (nc) hintS = "E 키: 차에 타기"; }
   else hintS = "";
   if (P1.car && P1.car.hp <= 0 && !hintS) hintS = "차가 고장났어요! E 키로 내리기";
@@ -520,9 +520,9 @@ let bounty = 0, prevStars = 0, feed = [], crimeCd = {}, walkT = 0, grassT = 0, s
 function crime(amount, why, key, cd) {
   if (crimeCd[key] > time) return;
   crimeCd[key] = time + (cd || 0);
-  const mult = (cars.some(c => c.ai === "police" && dist(c, P1) < 450) || helis.length) ? 1.4 : 1;   // 경찰이 보는 앞에서 저지르면 더 크게 수배
-  const add = Math.round(amount * mult * 1000);
-  heat = Math.min(5.99, heat + amount * mult); bounty += add;
+  const mult = (cars.some(c => c.ai === "police" && dist(c, P1) < 450) || helis.length) ? 1.2 : 1;   // 경찰이 보는 앞에서 저지르면 더 크게 수배
+  const add = Math.round(amount * mult * 600);
+  heat = Math.min(5.99, heat + amount * mult * .7); bounty += add;
   feed.unshift({ s: `${why}  +$${add.toLocaleString()}`, t: 4 }); if (feed.length > 4) feed.pop();
 }
 function onSidewalk(x, y) {
@@ -540,13 +540,13 @@ function updateMilitary(dt) {
   for (const c of cars) if (c.type === "tank" && c.ai === "police") {
     const want = Math.atan2(P1.y - c.y, P1.x - c.x); c.tur += clamp(angDiff(want, c.tur), -2 * dt, 2 * dt);
     c.fireT -= dt; const d = dist(c, P1);
-    if (c.fireT <= 0 && d < 650 && d > 120) { c.fireT = 3.2; shells.push({ x: c.x + Math.cos(c.tur) * 50, y: c.y + Math.sin(c.tur) * 50, vx: Math.cos(c.tur) * 460, vy: Math.sin(c.tur) * 460, life: 1.8 }); if (ac && d < 900) { noiseHit(ac.currentTime, .3, .25, 400, "lowpass", master); tone(70, ac.currentTime, .25, "sine", .2, master); } }
+    if (c.fireT <= 0 && d < 650 && d > 120) { c.fireT = 5; shells.push({ x: c.x + Math.cos(c.tur) * 50, y: c.y + Math.sin(c.tur) * 50, vx: Math.cos(c.tur) * 340, vy: Math.sin(c.tur) * 340, life: 1.8 }); if (ac && d < 900) { noiseHit(ac.currentTime, .3, .25, 400, "lowpass", master); tone(70, ac.currentTime, .25, "sine", .2, master); } }
   }
   for (const s of shells) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (inSolid(s.x, s.y)) { s.life = 0; spawnSparks(s.x, s.y, 10); }
     for (const c of cars) if (c === P1.car && Math.hypot(c.x - s.x, c.y - s.y) < c.cr + 6) {
-      s.life = 0; c.hp = Math.max(0, c.hp - 18); c.vx += s.vx * .25; c.vy += s.vy * .25; spawnSparks(s.x, s.y, 14); cam.shake = Math.max(cam.shake, 9); sfx.crash(.3);
+      s.life = 0; c.hp = Math.max(0, c.hp - 10); c.vx += s.vx * .25; c.vy += s.vy * .25; spawnSparks(s.x, s.y, 14); cam.shake = Math.max(cam.shake, 9); sfx.crash(.3);
     }
   }
   shells = shells.filter(s => s.life > 0);
@@ -555,7 +555,7 @@ function updateMilitary(dt) {
     const dx = P1.x - h.x, dy = P1.y - h.y, d = Math.hypot(dx, dy) || 1;
     const sp = d > 140 ? 300 : 60; h.vx += ((dx / d) * sp - h.vx) * Math.min(1, dt * 1.6); h.vy += ((dy / d) * sp - h.vy) * Math.min(1, dt * 1.6);
     h.x += h.vx * dt; h.y += h.vy * dt; h.rot += dt * 40;
-    if (d < 230 && P1.car) { P1.car.hp = Math.max(0, P1.car.hp - 3 * dt); h.fire = (h.fire + dt) % .25; if (h.fire < dt) { parts.push({ x: P1.x + rand(-14, 14), y: P1.y + rand(-14, 14), vx: 0, vy: 0, life: .15, max: .15, r: 3, col: "#ffeb6b" }); } }
+    if (d < 230 && P1.car) { P1.car.hp = Math.max(0, P1.car.hp - 1.2 * dt); h.fire = (h.fire + dt) % .25; if (h.fire < dt) { parts.push({ x: P1.x + rand(-14, 14), y: P1.y + rand(-14, 14), vx: 0, vy: 0, life: .15, max: .15, r: 3, col: "#ffeb6b" }); } }
   }
   helT -= dt;
   if (ac && helis.length && helT <= 0) { const d = Math.min(...helis.map(h => dist(h, P1))); if (d < 1000) noiseHit(ac.currentTime, .06, .12 * (1 - d / 1000), 260, "lowpass", master); helT = .11; }
